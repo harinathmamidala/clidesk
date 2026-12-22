@@ -1,0 +1,39 @@
+name: Test
+on:
+  push:
+    branches: ['**']
+  pull_request:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: ubuntu:24.04
+            setup: >-
+              apt-get update -qq && apt-get install -y -qq --no-install-recommends
+              python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-vte-3.91 librsvg2-common
+              desktop-file-utils weston xvfb dbus-daemon make procps
+          - image: debian:trixie
+            setup: >-
+              apt-get update -qq && apt-get install -y -qq --no-install-recommends
+              python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-vte-3.91 librsvg2-common
+              desktop-file-utils weston xvfb dbus-daemon make procps
+          - image: fedora:latest
+            setup: >-
+              dnf install -y -q --setopt=install_weak_deps=False python3-gobject
+              gobject-introspection gtk4 libadwaita vte291-gtk4 librsvg2 desktop-file-utils
+              weston xorg-x11-server-Xvfb dbus-daemon make procps-ng
+    container: ${{ matrix.image }}
+    steps:
+      - run: ${{ matrix.setup }}
+      - uses: actions/checkout@v4
+      - run: make test
+      - run: tests/headless.sh weston python3 tests/test_terminal.py
+      - run: tests/headless.sh weston python3 tests/test_process.py
+      - run: tests/headless.sh x11 python3 tests/test_terminal.py
+      - run: tests/headless.sh x11 python3 tests/test_process.py

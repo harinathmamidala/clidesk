@@ -1,0 +1,61 @@
+name: Release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: read
+jobs:
+  test:
+    uses: ./.github/workflows/test.yml
+  deb-and-appimage:
+    needs: test
+    runs-on: ubuntu-latest
+    container: ubuntu:24.04
+    steps:
+      - run: >-
+          apt-get update -qq && apt-get install -y -qq --no-install-recommends
+          python3-gi gir1.2-gtk-4.0 gir1.2-adw-1 gir1.2-vte-3.91 librsvg2-common make
+          libglib2.0-bin libgdk-pixbuf2.0-bin adwaita-icon-theme hicolor-icon-theme
+          file curl ca-certificates desktop-file-utils
+      - uses: actions/checkout@v4
+      - run: test "v$(sed -n 's/^__version__ = "\(.*\)"/\1/p' clidesk/__init__.py)" = "$GITHUB_REF_NAME"
+      - run: |
+          mkdir out tools
+          packaging/deb/build.sh out
+          base=https://github.com/AppImage
+          curl -sSfLo tools/appimagetool $base/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          curl -sSfLo tools/runtime $base/type2-runtime/releases/download/continuous/runtime-x86_64
+          chmod +x tools/appimagetool
+          packaging/appimage/build.sh out tools/appimagetool tools/runtime
+      - uses: actions/upload-artifact@v4
+        with: {name: deb-and-appimage, path: out/*}
+  rpm:
+    needs: test
+    runs-on: ubuntu-latest
+    container: fedora:latest
+    steps:
+      - run: dnf install -y -q rpm-build make git
+      - uses: actions/checkout@v4
+      - run: |
+          version=${GITHUB_REF_NAME#v}
+          mkdir out
+          git config --global --add safe.directory "$PWD"
+          git archive --prefix="clidesk-$version/" -o "/tmp/clidesk-$version.tar.gz" HEAD
+          rpmbuild -bb --define '_sourcedir /tmp' --define "_rpmdir $PWD/out" \
+            --define 'dist %{nil}' packaging/rpm/clidesk.spec
+          mv out/noarch/*.rpm out/ && rmdir out/noarch
+      - uses: actions/upload-artifact@v4
+        with: {name: rpm, path: out/*}
+  publish:
+    needs: [deb-and-appimage, rpm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: {path: out, merge-multiple: true}
+      - run: |
+          (cd out && sha256sum * > SHA256SUMS)
+          gh release create "$GITHUB_REF_NAME" out/* --draft --verify-tag --title "CLI Desk ${GITHUB_REF_NAME#v}" --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

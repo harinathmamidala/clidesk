@@ -1,0 +1,16 @@
+#!/usr/bin/env python3
+"""Runs CLI Desk from a source checkout or from an installed copy."""
+import os
+import sys
+
+here = os.path.dirname(os.path.realpath(__file__))
+for root in (os.path.join(here, "..", "lib", "clidesk"), os.path.join(here, "..")):
+    if os.path.isfile(os.path.join(root, "clidesk", "cli.py")):
+        sys.path.insert(0, os.path.abspath(root))
+        break
+
+os.environ["CLIDESK_LAUNCHER"] = os.path.abspath(__file__)
+
+from clidesk.cli import main  # noqa: E402
+
+sys.exit(main())

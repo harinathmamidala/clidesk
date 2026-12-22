@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=CLI Desk
+Comment=Turn command-line tools into standalone desktop apps
+Exec="@BINDIR@/clidesk"
+Icon=io.github.harinathmamidala.CliDesk
+Terminal=false
+Categories=Utility;
+Keywords=terminal;cli;launcher;
+StartupNotify=true
+StartupWMClass=io.github.harinathmamidala.CliDesk

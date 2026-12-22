@@ -1,0 +1,19 @@
+# Maintainer: harinathmamidala <harinathmamidala@users.noreply.github.com>
+pkgname=clidesk
+pkgver=1.0.0
+pkgrel=1
+pkgdesc='Turn command-line tools into standalone desktop applications'
+arch=('any')
+url='https://github.com/harinathmamidala/clidesk'
+license=('GPL-3.0-or-later')
+depends=('python' 'python-gobject' 'gtk4' 'libadwaita' 'vte4' 'librsvg' 'hicolor-icon-theme')
+source=("$pkgname-$pkgver.tar.gz::$url/archive/refs/tags/v$pkgver.tar.gz")
+sha256sums=('SKIP') # run updpkgsums once the release tag exists
+
+check() {
+  make -C "$pkgname-$pkgver" test
+}
+
+package() {
+  make -C "$pkgname-$pkgver" install-files DESTDIR="$pkgdir" PREFIX=/usr
+}
